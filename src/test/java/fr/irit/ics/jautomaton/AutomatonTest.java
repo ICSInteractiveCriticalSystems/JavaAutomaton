@@ -15,7 +15,6 @@
  */
 package fr.irit.ics.jautomaton;
 
-import fr.irit.ics.jautomaton.impl.AbstractCondition;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
@@ -26,8 +25,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import fr.irit.ics.jautomaton.impl.AbstractCondition;
 
 /**
  *
@@ -83,25 +85,16 @@ class AutomatonTest {
     private static final ActionImpl a2 = new ActionImpl(2);
     private static final Object[] parametersS1 = {true, "FOO1", "FOO2"};
     private static final Object[] parametersS2 = {false, "FOO1", "FOO2"};
-    private final Set<State> allStates;
-    private final Set<State> noState;
-    private final Set<Event> allEvents;
-    private final Set<Event> noEvent;
-
-    AutomatonTest() {
-        this.noEvent = new HashSet<>(0);
-        this.allEvents = EnumSet.allOf(Event.class);
-        this.noState = new HashSet<>(0);
-        this.allStates = EnumSet.allOf(State.class);
-    }
+    private final Set<State> allStates = EnumSet.allOf(State.class);
+    private final Set<State> noState = new HashSet<>(0);
+    private final Set<Event> allEvents = EnumSet.allOf(Event.class);
+    private final Set<Event> noEvent = new HashSet<>(0);
 
     @Test
     void testConstructorNullEventSetShouldFail() {
         final IllegalArgumentException exception = Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> {
-                    new Automaton<>(null, allStates);
-                }, "Null event not allowed.");
+                () -> new Automaton<>(null, allStates), "Null event not allowed.");
         final String exceptionMessage = exception.getMessage();
         Assertions.assertEquals(ERROR_SET_OF_EVENTS_CANNOT_BE_EMPTY, exceptionMessage,
                 NULL_SET_OF_EVENTS_SHOULD_TRIGGER_AN_EXCEPTION);
@@ -111,9 +104,7 @@ class AutomatonTest {
     void testConstructorEmptyEventSetShouldFail() {
         final IllegalArgumentException exception = Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> {
-                    new Automaton<>(noEvent, allStates);
-                }, "Empty event set not allowed.");
+                () -> new Automaton<>(noEvent, allStates), "Empty event set not allowed.");
         final String exceptionMessage = exception.getMessage();
         Assertions.assertEquals(ERROR_SET_OF_EVENTS_CANNOT_BE_EMPTY, exceptionMessage,
                 EMPTY_SET_OF_EVENTS_SHOULD_TRIGGER_AN_EXCEPTION);
@@ -123,9 +114,7 @@ class AutomatonTest {
     void testConstructorNullStateSetShouldFail() {
         final IllegalArgumentException exception = Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> {
-                    new Automaton<>(allEvents, null);
-                }, "Null state not allowed.");
+                () -> new Automaton<>(allEvents, null), "Null state not allowed.");
         final String exceptionMessage = exception.getMessage();
         Assertions.assertEquals(ERROR_SET_OF_STATES_CANNOT_BE_EMPTY, exceptionMessage,
                 NULL_SET_OF_STATES_SHOULD_TRIGGER_AN_EXCEPTION);
@@ -135,12 +124,27 @@ class AutomatonTest {
     void testConstructorEmptyStateSetShouldFail() {
         final IllegalArgumentException exception = Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> {
-                    new Automaton<>(allEvents, noState);
-                }, "Empty state set not allowed.");
+                () -> new Automaton<>(allEvents, noState), "Empty state set not allowed.");
         final String exceptionMessage = exception.getMessage();
         Assertions.assertEquals(ERROR_SET_OF_STATES_CANNOT_BE_EMPTY, exceptionMessage,
                 EMPTY_SET_OF_STATES_SHOULD_TRIGGER_AN_EXCEPTION);
+    }
+
+    @Test
+    void testConstructorCopiesProvidedSets() {
+        final Set<Event> events = EnumSet.of(Event.E1);
+        final Set<State> states = EnumSet.of(State.S1, State.S2);
+        final Automaton<Event, State> automaton = new Automaton<>(events, states);
+        automaton.registerTransition(State.S1, Event.E1, State.S2);
+
+        events.clear();
+        states.clear();
+
+        Assertions.assertDoesNotThrow(() -> automaton.addPropertyChangeListener(
+                "E1" + Automaton.ENABLED_SUFFIX, event -> {
+                }),
+                "Adding a property change listener should not throw an exception.");
+        Assertions.assertTrue(automaton.toString().contains("S1=>E1"), "The automaton should contain the transition S1=>E1");
     }
 
     @Test
@@ -392,7 +396,7 @@ class AutomatonTest {
 
     @Test
     void testRegisterInitializationMultipleStateWithActionAndConditionEmptySetOfState() {
-        final ArrayList<State> noStateList = new ArrayList<State>(0);
+        final ArrayList<State> noStateList = new ArrayList<>(0);
         final Automaton<Event, State> automaton = getFooAutomaton();
         final IllegalArgumentException exception = Assertions.assertThrows(
                 IllegalArgumentException.class,
